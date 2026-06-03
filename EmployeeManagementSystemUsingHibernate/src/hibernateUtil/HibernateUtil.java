@@ -43,18 +43,23 @@ public class HibernateUtil {
                 // ---------------------------------
                 Map<String, Object> map = new HashMap<>();
 
-                // --- JDBC connection properties ---
+                // --- JDBC connection properties (read from environment variables) ---
                 map.put(Environment.JAKARTA_JDBC_DRIVER, "com.mysql.cj.jdbc.Driver");
-                map.put(Environment.JAKARTA_JDBC_URL, "jdbc:mysql://localhost:3306/stu");
-                map.put(Environment.JAKARTA_JDBC_USER, "root");
-                map.put(Environment.JAKARTA_JDBC_PASSWORD, "Asus@123");
+                map.put(Environment.JAKARTA_JDBC_URL,
+                        System.getenv().getOrDefault("DB_URL", "jdbc:mysql://localhost:3306/stu"));
+                map.put(Environment.JAKARTA_JDBC_USER,
+                        System.getenv().getOrDefault("DB_USER", "root"));
+                map.put(Environment.JAKARTA_JDBC_PASSWORD,
+                        System.getenv().getOrDefault("DB_PASSWORD", ""));
 
                 // ---------------------------------
                 // Step 2: Hibernate core properties
                 // ---------------------------------
-                map.put(Environment.DIALECT, "org.hibernate.dialect.MySQL8Dialect"); // MySQL dialect
-                map.put(Environment.HBM2DDL_AUTO, "update"); // auto update DB schema
-                map.put(Environment.SHOW_SQL, "true"); // show SQL queries in console
+                map.put(Environment.DIALECT, "org.hibernate.dialect.MySQL8Dialect");
+                map.put(Environment.HBM2DDL_AUTO,
+                        System.getenv().getOrDefault("HIBERNATE_HBM2DDL_AUTO", "update"));
+                map.put(Environment.SHOW_SQL,
+                        System.getenv().getOrDefault("HIBERNATE_SHOW_SQL", "false"));
 
                 // ---------------------------------
                 // Step 3: Enable Second-Level Cache
