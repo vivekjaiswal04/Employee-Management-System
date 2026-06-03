@@ -1,15 +1,12 @@
 package com.app.client;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
-import org.hibernate.Session;
-import org.hibernate.SessionFactory;
-
 import com.app.model.Employee;
-
-import hibernateUtil.HibernateUtil;
+import com.app.util.ConsoleHelper;
+import com.app.util.SessionManager;
 
 /**
  * CURDEmpOpration class performs basic CRUD operations (Create, Read, Update, Delete)
@@ -22,79 +19,24 @@ public class CURDEmpOpration {
     // --- Scanner for user input ---
     static Scanner sc = new Scanner(System.in);
 
-    // --- Employee object and list to store employees temporarily ---
-    Employee emp = new Employee();
-    List<Employee> list = new ArrayList<Employee>();
-
-    // --- Hibernate session and factory setup ---
-    SessionFactory sf = HibernateUtil.getSessionFactory();
-    Session session = sf.openSession();
-
     /**
      * Inserts multiple Employee records into the database.
      */
     public void insertValue() {
+        List<Employee> employees = Arrays.asList(
+                new Employee("Manav",  "Ramesh",  "Pethe",     "Pune",       "IT",         85000.75),
+                new Employee("Sneha",  "Sunil",   "Sharma",    "Mumbai",     "HR",         78000.25),
+                new Employee("Rahul",  "Suresh",  "Patil",     "Nagpur",     "Finance",    92000.50),
+                new Employee("Kavya",  "Mohan",   "Deshmukh",  "Nashik",     "Marketing",  88000.00),
+                new Employee("Amit",   "Prakash", "Kulkarni",  "Aurangabad", "Operations", 83000.90)
+        );
 
-        // --- Employee 1 ---
-        Employee e1 = new Employee();
-        e1.setEmpName("Manav");
-        e1.setEmpMiddleName("Ramesh");
-        e1.setEmpSurname("Pethe");
-        e1.setEmpAddress("Pune");
-        e1.setEmpDepartment("IT");
-        e1.setEmpSalary(85000.75);
+        SessionManager.executeInTransaction(session -> {
+            for (Employee e : employees) {
+                session.persist(e);
+            }
+        });
 
-        // --- Employee 2 ---
-        Employee e2 = new Employee();
-        e2.setEmpName("Sneha");
-        e2.setEmpMiddleName("Sunil");
-        e2.setEmpSurname("Sharma");
-        e2.setEmpAddress("Mumbai");
-        e2.setEmpDepartment("HR");
-        e2.setEmpSalary(78000.25);
-
-        // --- Employee 3 ---
-        Employee e3 = new Employee();
-        e3.setEmpName("Rahul");
-        e3.setEmpMiddleName("Suresh");
-        e3.setEmpSurname("Patil");
-        e3.setEmpAddress("Nagpur");
-        e3.setEmpDepartment("Finance");
-        e3.setEmpSalary(92000.50);
-
-        // --- Employee 4 ---
-        Employee e4 = new Employee();
-        e4.setEmpName("Kavya");
-        e4.setEmpMiddleName("Mohan");
-        e4.setEmpSurname("Deshmukh");
-        e4.setEmpAddress("Nashik");
-        e4.setEmpDepartment("Marketing");
-        e4.setEmpSalary(88000.00);
-
-        // --- Employee 5 ---
-        Employee e5 = new Employee();
-        e5.setEmpName("Amit");
-        e5.setEmpMiddleName("Prakash");
-        e5.setEmpSurname("Kulkarni");
-        e5.setEmpAddress("Aurangabad");
-        e5.setEmpDepartment("Operations");
-        e5.setEmpSalary(83000.90);
-
-        // Add all employees to list
-        list.add(e1);
-        list.add(e2);
-        list.add(e3);
-        list.add(e4);
-        list.add(e5);
-
-        // Persist all employees to DB using Hibernate
-        for (Employee e : list) {
-            session.persist(e);
-            session.beginTransaction().commit();
-        }
-
-        session.close();
-        sf.close();
         System.out.println("✅ Data Inserted Successfully!");
     }
 
@@ -105,11 +47,12 @@ public class CURDEmpOpration {
         System.out.println("Enter Employee ID to Delete Details:");
         int del = sc.nextInt();
 
-        emp.setEmpId(del);
-        session.delete(emp);
-        session.beginTransaction().commit();
-        session.close();
-        sf.close();
+        SessionManager.executeInTransaction(session -> {
+            Employee emp = session.get(Employee.class, del);
+            if (emp != null) {
+                session.delete(emp);
+            }
+        });
 
         System.out.println("✅ Employee ID " + del + " Deleted Successfully!");
     }
@@ -139,20 +82,18 @@ public class CURDEmpOpration {
         System.out.println("Enter Employee Salary:");
         double sal = sc.nextDouble();
 
-        // Set updated values in employee object
-        emp.setEmpId(id);
-        emp.setEmpName(name);
-        emp.setEmpMiddleName(mName);
-        emp.setEmpSurname(surname);
-        emp.setEmpAddress(address);
-        emp.setEmpDepartment(dep);
-        emp.setEmpSalary(sal);
-
-        // Update record using Hibernate
-        session.update(emp);
-        session.beginTransaction().commit();
-        session.close();
-        sf.close();
+        SessionManager.executeInTransaction(session -> {
+            Employee emp = session.get(Employee.class, id);
+            if (emp != null) {
+                emp.setEmpName(name);
+                emp.setEmpMiddleName(mName);
+                emp.setEmpSurname(surname);
+                emp.setEmpAddress(address);
+                emp.setEmpDepartment(dep);
+                emp.setEmpSalary(sal);
+                session.update(emp);
+            }
+        });
 
         System.out.println("✅ Employee ID " + id + " Updated Successfully!");
     }
@@ -161,32 +102,28 @@ public class CURDEmpOpration {
      * Retrieves and displays Employee records by ID range (1 to 10).
      */
     public void retriveValue() {
-        for (int i = 1; i <= 10; i++) {
-            Employee e = session.get(Employee.class, i);
+        SessionManager.executeWithResult(session -> {
+            for (int i = 1; i <= 10; i++) {
+                Employee e = session.get(Employee.class, i);
 
-            if (e != null) {
-                System.out.println("==============================");
-                System.out.println("Employee ID: " + e.getEmpId());
-                System.out.println("Employee Name: " + e.getEmpName());
-                System.out.println("Middle Name: " + e.getEmpMiddleName());
-                System.out.println("Surname: " + e.getEmpSurname());
-                System.out.println("Address: " + e.getEmpAddress());
-                System.out.println("Department: " + e.getEmpDepartment());
-                System.out.println("Salary: ₹" + e.getEmpSalary());
-            } else {
-                System.out.println("==============================");
-                System.out.println("Data not found for Employee ID: " + i);
+                if (e != null) {
+                    ConsoleHelper.printEmployeeDetails(e);
+                } else {
+                    ConsoleHelper.printSeparator();
+                    System.out.println("Data not found for Employee ID: " + i);
+                }
             }
-        }
+            return null;
+        });
     }
 
     /**
      * Displays menu-driven console options for CRUD operations.
      */
     public void menu() {
-        System.out.println("\n==============================");
+        System.out.println("\n" + ConsoleHelper.SEPARATOR);
         System.out.println("   Employee Management System ");
-        System.out.println("==============================");
+        System.out.println(ConsoleHelper.SEPARATOR);
         System.out.println("Enter 1 for Insert The Data!");
         System.out.println("Enter 2 for Delete The Data!");
         System.out.println("Enter 3 for Update The Data!");
@@ -215,6 +152,7 @@ public class CURDEmpOpration {
 
             case 5:
                 System.out.println("🏁 Exiting... Thank You!");
+                SessionManager.shutdown();
                 System.exit(0);
                 break;
 

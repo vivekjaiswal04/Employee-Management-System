@@ -18,6 +18,21 @@ public class Employee {
     private String empDepartment;
     private double empSalary;
 
+    // --- Constructors ---
+
+    public Employee() {
+    }
+
+    public Employee(String empName, String empMiddleName, String empSurname,
+                    String empAddress, String empDepartment, double empSalary) {
+        this.empName = empName;
+        this.empMiddleName = empMiddleName;
+        this.empSurname = empSurname;
+        this.empAddress = empAddress;
+        this.empDepartment = empDepartment;
+        this.empSalary = empSalary;
+    }
+
     // --- Getters and Setters ---
     public int getEmpId() {
         return empId;
@@ -68,5 +83,14 @@ public class Employee {
         this.empSalary = empSalary;
     }
 
-   
+    @Override
+    public String toString() {
+        return "Employee ID: " + empId
+                + "\nEmployee Name: " + empName
+                + "\nMiddle Name: " + empMiddleName
+                + "\nSurname: " + empSurname
+                + "\nAddress: " + empAddress
+                + "\nDepartment: " + empDepartment
+                + "\nSalary: \u20B9" + empSalary;
+    }
 }
