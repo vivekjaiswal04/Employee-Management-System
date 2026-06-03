@@ -31,12 +31,14 @@ public class HibernateUtil {
      * If the factory is not yet created, it will initialize it with
      * database connection and Hibernate configuration properties.
      *
-     * @return SessionFactory instance
+     * @return SessionFactory instance (never null)
+     * @throws ExceptionInInitializerError if Hibernate configuration fails
      */
     public static SessionFactory getSessionFactory() {
 
-        try {
-            if (sf == null) {
+        if (sf == null) {
+            StandardServiceRegistry localRegistry = null;
+            try {
 
                 // ---------------------------------
                 // Step 1: Define connection properties
@@ -66,15 +68,15 @@ public class HibernateUtil {
                 // ---------------------------------
                 // Step 4: Build Service Registry
                 // ---------------------------------
-                registry = new StandardServiceRegistryBuilder()
+                localRegistry = new StandardServiceRegistryBuilder()
                         .applySettings(map)
                         .build();
 
                 // ---------------------------------
                 // Step 5: Add annotated entity classes
                 // ---------------------------------
-                MetadataSources mds = new MetadataSources(registry);
-               
+                MetadataSources mds = new MetadataSources(localRegistry);
+
                 mds.addAnnotatedClass(Employee.class);
 
                 // ---------------------------------
@@ -82,15 +84,41 @@ public class HibernateUtil {
                 // ---------------------------------
                 Metadata md = mds.getMetadataBuilder().build();
                 sf = md.getSessionFactoryBuilder().build();
+                registry = localRegistry;
 
-                System.out.println("✅ Hibernate SessionFactory created successfully!");
+                System.out.println("Hibernate SessionFactory created successfully!");
+            } catch (Exception e) {
+                System.err.println("Failed to create Hibernate SessionFactory: " + e.getMessage());
+                if (localRegistry != null) {
+                    StandardServiceRegistryBuilder.destroy(localRegistry);
+                }
+                throw new ExceptionInInitializerError(e);
             }
-        } 
-        catch (Exception e) {
-            e.printStackTrace();
-            System.out.println("❌ Error while creating Hibernate SessionFactory!");
         }
 
         return sf;
+    }
+
+    /**
+     * Shuts down the SessionFactory and destroys the service registry,
+     * releasing all resources held by Hibernate.
+     */
+    public static void shutdown() {
+        if (sf != null) {
+            try {
+                sf.close();
+            } catch (Exception e) {
+                System.err.println("Error closing SessionFactory: " + e.getMessage());
+            }
+            sf = null;
+        }
+        if (registry != null) {
+            try {
+                StandardServiceRegistryBuilder.destroy(registry);
+            } catch (Exception e) {
+                System.err.println("Error destroying ServiceRegistry: " + e.getMessage());
+            }
+            registry = null;
+        }
     }
 }
